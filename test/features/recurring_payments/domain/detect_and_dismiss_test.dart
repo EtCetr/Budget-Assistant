@@ -14,6 +14,12 @@ import '../../../helpers/sqlite_probe.dart';
 import '../../../helpers/test_db.dart';
 
 /// Этап 24: автодетект регулярных платежей на реальной БД и защита от спама.
+///
+/// ВАЖНО (D24-87): детектор требует >= 3 РАЗНЫХ календарных месяца.
+/// Фикстуры «N месяцев» нельзя строить как now - 30*i: на 31-м числе два
+/// сэмпла попадают в один месяц и кандидат не находится. Первый сэмпл —
+/// сегодня, остальные — 15-е число предыдущих месяцев: месяцы всегда
+/// разные, а все даты остаются внутри окна поиска (180 дней).
 void main() {
   final skip = sqliteSkipReason();
 
@@ -43,7 +49,9 @@ void main() {
     Future<void> monthly(String merchant, int amount, int months) async {
       final now = DateTime.now();
       for (var i = 0; i < months; i++) {
-        final date = now.subtract(Duration(days: 30 * i));
+        final base = DateTime(now.year, now.month - i, 1);
+        final day = i == 0 ? now.day : 15;
+        final date = DateTime(base.year, base.month, day, 12);
         await db.into(db.transactions).insert(TransactionsCompanion.insert(
               id: '$merchant-$i',
               accountId: kAccountId,

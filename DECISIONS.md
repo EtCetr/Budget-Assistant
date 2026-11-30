@@ -658,3 +658,10 @@ duplicate_receipt / duplicate_detected / transfer_detected / hold_confirmed вш
 | D24-84: debts.created_by — NOT NULL БЕЗ дефолта; raw INSERT в тестах обязан его передавать | SqliteException(1299) на 8 тестах. Проверено по определению таблицы: createdBy = text().references(Users, #id)() без withDefault. Остальные колонки (currency, resolution_status, created_at, updated_at, sync_status) дефолты имеют |
 | D24-85: availableYears защищён от аномальных дат (не глубже currentYear - 20) и пропускает будущие годы и годы без операций | Верифицировано по коду YearlyAggregatesRepositoryImpl; закреплено тестами на скоупы, идемпотентность upsert и флаги isCalculated/isViewed |
 | D24-86: тесты долгов сидят raw SQL по именам колонок из запроса UseCase, а не Drift-компаньоном | Deterministic: список колонок взят из SELECT самого триггера плюс created_by; companьon потребовал бы знания всех обязательных полей таблицы debts |
+
+Обновления решений (Этап 24.8f часть 1 — Админка: чистый домен, 2026-12-01)
+| Решение | Обоснование |
+| --- | --- |
+| D24-87: фикстуры «N месяцев» строятся по КАЛЕНДАРНЫМ месяцам (первый сэмпл — сегодня, остальные — 15-е число предыдущих месяцев), а не now - 30*i | DetectRecurringPaymentsUseCase требует >= 3 РАЗНЫХ календарных месяца. На 31-м числе два сэмпла с шагом 30 дней попадают в один месяц -> кандидат не находится. Тест зависел от дня запуска и сломался сам при переходе ноября в декабрь |
+| D24-88: проверка синхронного отказа — только через замыкание () => ... | LogAuditActionUseCase.call — стрелочная функция без async: мок бросает СИНХРОННО, исключение вылетает до expectLater. expectLater(useCase(...), throwsA) не ловит такой бросок |
+| D24-89: AdminDao и PrivacyFormatter мокаются mocktail; registerFallbackValue для BalanceVisibilityMode / AuditAction / Map<String, dynamic> | Конструкторы DAO и форматтера не в контексте; интерфейсы верифицированы по использованию в UseCase. Имена в аудите берутся из users, маскировка — только через PrivacyFormatter (хардкод запрещён) |
