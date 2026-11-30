@@ -651,3 +651,10 @@ duplicate_receipt / duplicate_detected / transfer_detected / hold_confirmed вш
 | D24-81: CheckYearInReviewAvailabilityUseCase получил необязательный параметр now | UseCase брал DateTime.now() внутри — тест проходил бы только в декабре. Прецедент: GenerateDailyDigestUseCase.maybeGenerate(userId, now). Без параметра поведение прежнее, вызывающий код не меняется |
 | D24-82: RecalculateYearlyAggregatesUseCase мокается в доменных тестах | Реальный пересчёт открывает файловую БД через path_provider + compute — на хосте не запускается. Проверяется контракт чтения кэша (свежий / устаревший / пустой), а не сама агрегация |
 | D24-83: свежесть кэша годовых итогов = lastCalculatedAt >= lastTransactionUpdate И transactionCount > 0 | D19-19: правка операции обязана инвалидировать кэш. Пустой кэш пересчитывается всегда, иначе экран навсегда остался бы с нулями |
+
+Обновления решений (Этап 24.8e часть 2 — Итоги года на БД и долги в триггерах, 2026-11-15)
+| Решение | Обоснование |
+| --- | --- |
+| D24-84: debts.created_by — NOT NULL БЕЗ дефолта; raw INSERT в тестах обязан его передавать | SqliteException(1299) на 8 тестах. Проверено по определению таблицы: createdBy = text().references(Users, #id)() без withDefault. Остальные колонки (currency, resolution_status, created_at, updated_at, sync_status) дефолты имеют |
+| D24-85: availableYears защищён от аномальных дат (не глубже currentYear - 20) и пропускает будущие годы и годы без операций | Верифицировано по коду YearlyAggregatesRepositoryImpl; закреплено тестами на скоупы, идемпотентность upsert и флаги isCalculated/isViewed |
+| D24-86: тесты долгов сидят raw SQL по именам колонок из запроса UseCase, а не Drift-компаньоном | Deterministic: список колонок взят из SELECT самого триггера плюс created_by; companьon потребовал бы знания всех обязательных полей таблицы debts |
