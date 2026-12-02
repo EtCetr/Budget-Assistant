@@ -698,3 +698,11 @@ duplicate_receipt / duplicate_detected / transfer_detected / hold_confirmed вш
 | D24-103: CreateTransactionSplitUseCase тестируется с моками TransactionsRepository и SplitDraftsRepository; registerFallbackValue для Transaction | Проверяются права (только владелец), форма сплитов (pending, обрезка description), порядок «обновить транзакцию -> удалить черновик». SQL атомарности живёт в репозитории и покрыт отдельно |
 | D24-104: mocktail any() на параметре типа Duration требует registerFallbackValue(Duration.zero) | Без регистрации verifyNever(() => secureFlag.disableTemporarily(any())) падает Bad state вместо проверки. Guards шеринга проверяются ДО обращения к плагинам |
 | D24-105: перед выдачей блока решений проверять последний номер D24-N в файле, а не по памяти | Коллизия нумерации приводит к молчаливому SKIP блока guard-ом идемпотентности: решения теряются, хотя коммит проходит |
+
+Обновления решений (Этап 24.8h часть 1 — точечное покрытие, 2026-12-02)
+| Решение | Обоснование |
+| --- | --- |
+| D24-106: относительный импорт хелперов считается от каталога теста, а не на глаз | test/features/<feature>/domain/ -> ../../../helpers/ (три уровня). Два уровня дали uri_does_not_exist и undefined_function makeMortgage |
+| D24-107: path_provider подменяется моком MethodChannel plugins.flutter.io/path_provider; экспорты и пересчёт годовых итогов ТЕСТИРУЮТСЯ на хосте | Верифицировано по path_provider_platform_interface 2.1.3: дефолтный instance = MethodChannelPathProvider, методы getTemporaryDirectory / getApplicationDocumentsDirectory. Прежняя классификация «только на устройстве» была слишком пессимистичной: реально недоступны лишь ML Kit, Share Sheet стороннего пакета и нативный Keystore |
+| D24-108: модели с ручным copyWith (Category / CategoryRule / BudgetLimit / Mortgage) не имеют оператора == — round-trip проверяется по полям | Freezed генерирует ==, ручные классы нет. expect(restored, original) сравнивал бы идентичность и всегда падал |
+| D24-109: свой MethodChannel budget_assistant/clock (saveToDownloads) мокается напрямую — имя и аргументы верифицированы по коду UseCase | Нативный MediaStore не нужен: проверяются имя файла, байты, mime и фолбэк при null-ответе |

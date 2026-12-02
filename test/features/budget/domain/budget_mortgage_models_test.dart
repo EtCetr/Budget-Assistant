@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:budget_assistant/features/budget/domain/entities/budget_limit.dart';
-import '../../helpers/fake_account_repository.dart';
+import '../../../helpers/fake_account_repository.dart';
 
 /// Этап 24: маппинг лимита и ипотеки в модели и обратно.
 /// Деньги — целые копейки, проценты — базисные пункты.
+/// BudgetLimit / Mortgage — ручные классы без оператора ==,
+/// поэтому round-trip проверяется по полям.
 BudgetLimit _limit() => BudgetLimit(
       id: 'lim-1',
       userId: 'u1',
@@ -38,12 +40,13 @@ void main() {
       expect(restored.updatedAt, original.updatedAt);
     });
 
-    test('личный лимит остаётся без пространства', () {
+    test('toModel переносит скоуп и суммы без изменений', () {
       final model = _limit().toModel();
-      final personal = BudgetLimit.fromModel(model);
 
-      expect(personal.spaceId, 's1');
+      expect(model.spaceId, 's1');
       expect(model.limitAmount, 1000000);
+      expect(model.alertPercent, 80);
+      expect(model.alertAmount, 50000);
     });
   });
 
