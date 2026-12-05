@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
+
 import 'package:archive/archive.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
@@ -18,11 +20,18 @@ enum SavingsExportFormat { xlsx, csv, png }
 /// CSV (UTF-8 BOM), PNG (снимок RepaintBoundary).
 /// «Сохранить» — нативно в Downloads/BudgetAssistant через MediaStore;
 /// «Поделиться» — системный Share Sheet (share_plus).
+///
+/// ФИКС Этапа 24: байты писались через content.codeUnits (UTF-16), из-за чего
+/// кириллица в названиях целей и заголовках листов превращалась в мусор
+/// (code unit 1062 обрезался до байта 38). Теперь utf8.encode — как в
+/// ExportAllData / ExportSpaceData / ExportAuditLog.
 class ExportSavingsAnalyticsUseCase {
   ExportSavingsAnalyticsUseCase({required Logger logger}) : _logger = logger;
+
   final Logger _logger;
 
-  String get _stamp => DateTime.now().toUtc().toIso8601String().substring(0, 10);
+  String get _stamp =>
+      DateTime.now().toUtc().toIso8601String().substring(0, 10);
 
   Future<String> exportXlsx({
     required List<SavingsGoal> goals,
@@ -31,15 +40,17 @@ class ExportSavingsAnalyticsUseCase {
     try {
       final archive = Archive();
       void add(String name, String content) {
-        final bytes = List<int>.from(content.codeUnits);
+        final bytes = utf8.encode(content);
         archive.addFile(ArchiveFile(name, bytes.length, bytes));
       }
+
       add('[Content_Types].xml', _contentTypes);
       add('_rels/.rels', _rootRels);
       add('xl/workbook.xml', _workbook);
       add('xl/_rels/workbook.xml.rels', _workbookRels);
       add('xl/worksheets/sheet1.xml', _goalsSheet(goals));
       add('xl/worksheets/sheet2.xml', _txSheet(transactions));
+
       final zip = ZipEncoder().encode(archive);
       final dir = await getTemporaryDirectory();
       final path = '${dir.path}/savings_analytics_$_stamp.xlsx';
@@ -68,7 +79,7 @@ class ExportSavingsAnalyticsUseCase {
       final dir = await getTemporaryDirectory();
       final path = '${dir.path}/savings_goals_$_stamp.csv';
       final bytes = <int>[0xEF, 0xBB, 0xBF];
-      bytes.addAll(sb.toString().codeUnits);
+      bytes.addAll(utf8.encode(sb.toString()));
       await File(path).writeAsBytes(bytes);
       return path;
     } catch (e, st) {
@@ -189,6 +200,7 @@ class ExportSavingsAnalyticsUseCase {
       '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/'
       'vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
       '</Types>';
+
   static const _rootRels = '<?xml version="1.0" encoding="UTF-8"?>'
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/'
       'relationships">'
@@ -196,6 +208,7 @@ class ExportSavingsAnalyticsUseCase {
       'officeDocument/2006/relationships/officeDocument" '
       'Target="xl/workbook.xml"/>'
       '</Relationships>';
+
   static const _workbook = '<?xml version="1.0" encoding="UTF-8"?>'
       '<workbook xmlns="http://schemas.openxmlformats.org/'
       'spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/'
@@ -203,6 +216,7 @@ class ExportSavingsAnalyticsUseCase {
       '<sheets><sheet name="Цели" sheetId="1" r:id="rId1"/>'
       '<sheet name="Пополнения" sheetId="2" r:id="rId2"/></sheets>'
       '</workbook>';
+
   static const _workbookRels = '<?xml version="1.0" encoding="UTF-8"?>'
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/'
       'relationships">'
