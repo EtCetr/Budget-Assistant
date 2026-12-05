@@ -1396,3 +1396,10 @@ parse_import_file_usecase (55) — нужен полный исходник call
 Физически недоступно: ML Kit OCR, сторонний Share Sheet, нативный Keystore, PdfRenderer.
 
 Следующий шаг: 24.8h часть 4 — ветки ошибок матрицы триггеров уведомлений (изоляция блоков).
+
+════════════════════════════════════════════════════════════════
+ЭТАП 24.8h ЧАСТЬ 4 «ИЗОЛЯЦИЯ ОШИБОК МАТРИЦЫ ТРИГГЕРОВ» — ЗАВЕРШЁН (2026-12-02)
+════════════════════════════════════════════════════════════════
+Покрыто 14 тестов: отказ каждого источника (app_settings, memberships, budget_limits, forecast_cache, debts, reminders, recurring_transactions, holidays, savings_goals, sync_conflicts, receipts, import_drafts, yearly_aggregates) гасит только свой блок; падение одного блока не мешает другому.
+Отказ инъектируется DROP TABLE с PRAGMA foreign_keys = OFF.
+Итог: 1636 тестов зелёные.
