@@ -1358,3 +1358,21 @@ D24-94: семантика includeFamily уточнена — это OR-ветк
 Физически недоступно на хосте: ML Kit OCR, Share Sheet стороннего пакета, нативный Keystore, PdfRenderer.
 
 Следующий шаг: 24.8h часть 2 — экспорты на хосте с моком path_provider (ExportAllData, ExportEncryptionKeys, ExportSpaceData, ExportAuditLog).
+
+════════════════════════════════════════════════════════════════
+ЭТАП 24.8h ЧАСТЬ 2 «ЭКСПОРТЫ НА ХОСТЕ» — ЗАВЕРШЁН (2026-12-02)
+════════════════════════════════════════════════════════════════
+Прорыв: path_provider мокается через MethodChannel plugins.flutter.io/path_provider
+(имя и методы верифицированы по исходнику path_provider_platform_interface 2.1.3).
+Экспорты перестали быть «только на устройстве».
+
+Что покрыто (20 новых тестов)
+[x] ExportAllDataUseCase (4): файл .xlsx во временном каталоге, три листа данных, служебные части OOXML ([Content_Types].xml, _rels/.rels, xl/workbook.xml, workbook.xml.rels), недоступный каталог -> FileSystemException.
+[x] ExportEncryptionKeysUseCase (4): структура .enc (version/kdf/salt/data/exported_at), отсутствие открытых значений ключей в файле, новая случайная соль на каждый экспорт, ошибка Keystore пробрасывается.
+[x] ExportSpaceDataUseCase (5): безопасное имя файла, пять листов, аудит spaceDataExported с хэшем пути, пустой bundle не роняет экспорт, ошибка репозитория без записи аудита.
+[x] ExportAuditLogUseCase (7): BOM и заголовок CSV, dbValue действия и имена из users, удвоение кавычек, битый metadata_json даёт пустой Details, период пробрасывается в DAO, saveToDownloads (uri и фолбэк при null).
+
+Итог: 1611 тестов зелёные, flutter analyze без замечаний.
+Инфраструктура: test/helpers/fake_path_provider.dart (мок path_provider + MediaStore-канала).
+
+Следующий шаг: 24.8h часть 3 — RecalculateYearlyAggregatesUseCase на временном файле БД (204 строки, крупнейший остаток): compute + isolate + NativeDatabase.createInBackground доступны благодаря моку path_provider.
