@@ -706,3 +706,11 @@ duplicate_receipt / duplicate_detected / transfer_detected / hold_confirmed вш
 | D24-107: path_provider подменяется моком MethodChannel plugins.flutter.io/path_provider; экспорты и пересчёт годовых итогов ТЕСТИРУЮТСЯ на хосте | Верифицировано по path_provider_platform_interface 2.1.3: дефолтный instance = MethodChannelPathProvider, методы getTemporaryDirectory / getApplicationDocumentsDirectory. Прежняя классификация «только на устройстве» была слишком пессимистичной: реально недоступны лишь ML Kit, Share Sheet стороннего пакета и нативный Keystore |
 | D24-108: модели с ручным copyWith (Category / CategoryRule / BudgetLimit / Mortgage) не имеют оператора == — round-trip проверяется по полям | Freezed генерирует ==, ручные классы нет. expect(restored, original) сравнивал бы идентичность и всегда падал |
 | D24-109: свой MethodChannel budget_assistant/clock (saveToDownloads) мокается напрямую — имя и аргументы верифицированы по коду UseCase | Нативный MediaStore не нужен: проверяются имя файла, байты, mime и фолбэк при null-ответе |
+
+Обновления решений (Этап 24.8h часть 3 — пересчёт годовых итогов в изоляте, 2026-12-02)
+Нумерация вычислена по файлу: старт с D24-1101__.
+| Решение | Обоснование |
+| --- | --- |
+| D24-1101__: RecalculateYearlyAggregatesUseCase тестируется на ВРЕМЕННОМ ФАЙЛЕ БД: мок path_provider -> каталог, AppDatabase.forTesting(NativeDatabase(File)) для сида, закрытие соединения перед вызовом | UseCase открывает budget_assistant.sqlite в compute-изоляте через NativeDatabase.createInBackground. Мок path_provider (D24-107) снял единственное препятствие: 204 строки агрегации стали доступны на хосте без устройства |
+| D24-1102__: даты фикстур годового отчёта — полдень UTC середины месяца | Локальный сдвиг (MSK +3) не может перенести операцию в другой месяц или год; группировка по локальному месяцу и дню остаётся детерминированной |
+| D24-1103__: ветки ошибок проверяются принудительным отказом источника (DROP TABLE / thenThrow), а не ожиданием сбоя | Каждый блок матрицы триггеров обёрнут в свой try/catch: падение одного не должно ломать остальные. DROP TABLE c PRAGMA foreign_keys = OFF (прецедент DeleteAccountUseCase) даёт точный отказ нужного блока |
