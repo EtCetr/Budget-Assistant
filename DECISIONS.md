@@ -798,3 +798,8 @@ duplicate_receipt / duplicate_detected / transfer_detected / hold_confirmed вш
 | D24-154: ParsedRow и SecrecyCandidate мокаются, отказ инъектируется в первый читаемый геттер | Конструкторы этих Freezed-сущностей не в контексте, а эвристикам импорта нужны только rowIndex / amountKopecks / date / merchantName / bankCategory. Мок короче и проверяет ровно ту ветку catch |
 | D24-155: DateTime мокается для проверки catch GetCashbackCycleBoundsUseCase | Единственная операция внутри try — now.toLocal(); на реальном DateTime она не бросает. DateTime — abstract class, mocktail реализует его через noSuchMethod |
 | D24-156: путь импорта хелперов и портов берётся из import-строки самого UseCase | ../ports/reminders_scheduler_port.dart — каталог ports, а не services; первая попытка сбора контекста дала MISSING именно из-за угаданного каталога |
+
+Обновления решений (Этап 24.8i часть 5 — урок починки теста, 2026-12-02)
+| Решение | Обоснование |
+| --- | --- |
+| D24-157: helper, который сам стабит моки, вызывается ДО when(...), а не внутри thenReturn(...) | mocktail в момент when(...) уже в режиме стабинга; вложенный when бросает «Cannot call when within a stub response» и оставляет флаг взведённым — падают все последующие тесты файла. Один неверный порядок уронил 5 тестов из 16 |
