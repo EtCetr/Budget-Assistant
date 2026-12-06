@@ -790,3 +790,11 @@ duplicate_receipt / duplicate_detected / transfer_detected / hold_confirmed вш
 | D24-150: хвост однострочных catch закрывается ДВУМЯ способами инъекции | Порты-репозитории: error-поле ручной заглушки (FakeHolidaysRepository, FakeRecurringRepository, FakeDebtsRepository, FakeSavingsGoalsRepository, FakeRemindersRepository). Чистые UseCase без внедряемых зависимостей: мок Freezed-сущности с броском на первом читаемом геттере |
 | D24-151: catch чистых функций на String/int-входе НЕДОСТИЖИМ и отнесён к защитным | ParseReceiptText, ParseFiscalQr, FormatCardNumberForDisplay, AutoDetectBarcodeType, BuildDebtDraft, BuildSavingsGoalDraft, CalculateSavingsPlan: операции над String и int не бросают, внедрить отказ некуда. Тест не пишется, исключение обосновано по каждому файлу |
 | D24-152: мок CreateTransactionUseCase стабится БЕЗ необязательного secrecyConfig | WithdrawFromSavingsGoalUseCase вызывает его только с draft и userId; лишний named-аргумент в стабе потребовал бы registerFallbackValue для SecrecyConfig без пользы |
+
+Обновления решений (Этап 24.8i часть 5 — хвост импорта, напоминаний, календаря, кэшбэка, 2026-12-02)
+| Решение | Обоснование |
+| --- | --- |
+| D24-153: порт планировщика мокается ТОЧЕЧНО (ensureReady успешен, scheduleReminder бросает) | error-поле заглушки FakeRemindersScheduler роняет ensureReady и уводит в внешний catch. Нужна внутренняя ветка «одно плохое напоминание не ломает планирование остальных» — она достигается только отказом на конкретном методе |
+| D24-154: ParsedRow и SecrecyCandidate мокаются, отказ инъектируется в первый читаемый геттер | Конструкторы этих Freezed-сущностей не в контексте, а эвристикам импорта нужны только rowIndex / amountKopecks / date / merchantName / bankCategory. Мок короче и проверяет ровно ту ветку catch |
+| D24-155: DateTime мокается для проверки catch GetCashbackCycleBoundsUseCase | Единственная операция внутри try — now.toLocal(); на реальном DateTime она не бросает. DateTime — abstract class, mocktail реализует его через noSuchMethod |
+| D24-156: путь импорта хелперов и портов берётся из import-строки самого UseCase | ../ports/reminders_scheduler_port.dart — каталог ports, а не services; первая попытка сбора контекста дала MISSING именно из-за угаданного каталога |
