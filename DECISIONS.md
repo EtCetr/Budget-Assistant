@@ -777,3 +777,16 @@ duplicate_receipt / duplicate_detected / transfer_detected / hold_confirmed вш
 | D24-145: catch чистого UseCase проверяется моком Freezed-сущности с броском на геттере | SortGoalsTableUseCase и CalculateTopProductsUseCase не имеют внедряемых зависимостей, кроме Logger; отказ инъектируется в данные (mock SavingsGoal.name) или в порт тренда |
 | D24-146: путь nowUtc ?? DateTime.now() покрывается вызовом БЕЗ аргумента; проверка — свойство результата, а не точная дата | CalculateDebtsStats / CheckOverdueDebts / CreateReminderFromRecurring зависят от календаря by design. Ожидание вычисляется в тесте от того же now, поэтому тест не ломается при смене дня |
 | D24-147: автонумерация решений сканирует ТОЛЬКО строки таблицы «\| D24-N:», а не весь текст | Regex D24-(\d+) по всему файлу ловит номера из заметок о ремонтах («были D24-1104857…»), максимум becomes мусорным и следующие блоки получают номера-монстры. Надёжнее — литералы после проверки последнего табличного номера |
+
+Обновления решений (Этап 24.8i часть 3 — PNG-снимки, 2026-12-02)
+| Решение | Обоснование |
+| --- | --- |
+| D24-148: полный путь шеринга слайда НЕ тестируется на хосте — дедлок на endOfFrame | ShareYearInReviewSlideUseCase ждёт WidgetsBinding.instance.endOfFrame (D19-18). В testWidgets кадр рисуется только по tester.pump(), а внутри tester.runAsync pump запрещён: ожидание кадра не завершается никогда (таймаут 10 минут). Экспорт целей (exportPng) endOfFrame не ждёт и тестируется успешно |
+| D24-149: остаток шеринга слайда (16 строк) отнесён к классу «нативный/кадровый» | Проверяемое на хосте уже покрыто: guards до плагинов (24.8g часть 4). Строки 50-87 требуют реального кадра + системного Share Sheet — ручной смоук Этапа 25 (Профиль -> Статистика года -> слайд -> Поделиться) |
+
+Обновления решений (Этап 24.8i часть 4 — длинный хвост catch, 2026-12-02)
+| Решение | Обоснование |
+| --- | --- |
+| D24-150: хвост однострочных catch закрывается ДВУМЯ способами инъекции | Порты-репозитории: error-поле ручной заглушки (FakeHolidaysRepository, FakeRecurringRepository, FakeDebtsRepository, FakeSavingsGoalsRepository, FakeRemindersRepository). Чистые UseCase без внедряемых зависимостей: мок Freezed-сущности с броском на первом читаемом геттере |
+| D24-151: catch чистых функций на String/int-входе НЕДОСТИЖИМ и отнесён к защитным | ParseReceiptText, ParseFiscalQr, FormatCardNumberForDisplay, AutoDetectBarcodeType, BuildDebtDraft, BuildSavingsGoalDraft, CalculateSavingsPlan: операции над String и int не бросают, внедрить отказ некуда. Тест не пишется, исключение обосновано по каждому файлу |
+| D24-152: мок CreateTransactionUseCase стабится БЕЗ необязательного secrecyConfig | WithdrawFromSavingsGoalUseCase вызывает его только с draft и userId; лишний named-аргумент в стабе потребовал бы registerFallbackValue для SecrecyConfig без пользы |
