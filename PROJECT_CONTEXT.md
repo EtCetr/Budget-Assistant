@@ -1585,3 +1585,29 @@ BACKLOG — новое наблюдение (D24-132)
 
 ПОЧИНКА ТЕСТА (D24-157)
 helper _row() сам стабит моки и вызывался внутри thenReturn(...) — mocktail бросил «Cannot call when within a stub response», флаг остался взведённым и уронил ещё 4 теста файла. Мок строки создаётся ДО стабинга кандидата. Итог подтверждён: 1829 тестов зелёные, flutter analyze без замечаний.
+
+════════════════════════════════════════════════════════════════
+ЭТАП 24.8i ЧАСТЬ 6 «ФИНАЛЬНЫЙ ОСТАТОК ПОКРЫТИЯ» — ЗАВЕРШЁН (2026-12-02)
+════════════════════════════════════════════════════════════════
+Замер до батча: 5442/5499 = 99%, остаток 57 строк.
+Покрыто 12 тестов (19 достижимых строк): отказы экспорта целей (XLSX, saveToDownloads) и журнала аудита; отказ execute сортировки счетов; отзыв инвайта и стрим критических алертов; отказ детекта регулярных платежей; ветка компаратора целей без дедлайна; JSON round-trip черновика цели; обе ветки флага подключения личных; отказ автодетекта колонок и внешнего catch детекта банка.
+
+РЕЕСТР ИСКЛЮЧЕНИЙ ПОКРЫТИЯ (источник правды, R23-9)
+Класс A — нативные/кадровые, 24 строки, ручной смоук Этапа 25:
+[ ] share_year_in_review_slide_usecase.dart (16) — endOfFrame + сторонний Share Sheet (D24-148/149). Смоук: Профиль -> Статистика года -> слайд -> Поделиться.
+[ ] export_savings_analytics_usecase.dart share() (5) — SharePlus.instance.share, канал пакета не верифицирован. Смоук: Цели -> Аналитика -> экспорт -> Поделиться.
+[ ] audit_log_usecases.dart share() (3) — то же. Смоук: Админка -> Журнал -> экспорт -> Поделиться.
+
+Класс B — недостижимая защита и мёртвый код, 14 строк, тест не пишется:
+[ ] set_transaction_spaces_usecase.dart (3) — мёртвая ветка else-if, BACKLOG D24-132.
+[ ] auto_categorize_usecase.dart suggestFor/categorizeAll (2) — все хелперы гасят отказ внутри себя (D24-144).
+[ ] sync_pending_entities_use_case.dart (1) — throw после retry-цикла, цикл всегда возвращает или пробрасывает.
+[ ] export_savings_analytics_usecase.dart (1) — data == null после toByteData: движок всегда возвращает байты.
+[ ] format_card_number_for_display, auto_detect_barcode_type, parse_receipt_text, parse_fiscal_qr, build_savings_goal_draft, build_debt_draft, calculate_savings_plan, validate_pin_strength (8) — защитный catch чистой функции на String/int-входе, внедрить отказ некуда (D24-151).
+
+Класс C — требует контекста конструкторов, 4 строки:
+[ ] import_transactions_usecase.dart (1) и finalize_import_usecase.dart (1) — catch, нужен точный конструктор.
+[ ] detect_bank_from_file_usecase.dart (1) — отказ чтения файла двумя способами подряд, на хосте не воспроизводится детерминированно.
+[ ] (учтено в B) validate_pin_strength.
+
+Следующий шаг: Этап 24.9 — закрытие долгов TODO(24.1c / 24.2c / 24.9) и BACKLOG D24-132, финальные документы, коммит этапа 24.
