@@ -1611,3 +1611,35 @@ helper _row() сам стабит моки и вызывался внутри th
 [ ] (учтено в B) validate_pin_strength.
 
 Следующий шаг: Этап 24.9 — закрытие долгов TODO(24.1c / 24.2c / 24.9) и BACKLOG D24-132, финальные документы, коммит этапа 24.
+
+════════════════════════════════════════════════════════════════
+ЭТАП 24.9 «ФИНАЛ»: КАМПАНИЯ ПОКРЫТИЯ ЗАВЕРШЕНА (2026-12-02)
+════════════════════════════════════════════════════════════════
+Итог: 1841 тест зелёный, flutter analyze без замечаний.
+Домен: 5454 / 5499 исполняемых строк = 99,2% (гейт роадмапа >= 80% перекрыт).
+Маркеры TODO(24.x) в коде: НЕТ (проверено сканом lib).
+Реестр исключений покрытия: раздел «ЭТАП 24.8i ЧАСТЬ 6», класс A (нативные/кадровые), B (недостижимая защита), C (достижимый остаток).
+
+ОСТАТОК 45 СТРОК
+A — нативные/кадровые (~24): share_year_in_review_slide (16), export_savings_analytics share() (5), audit_log share() (3). Ручной смоук Этапа 25.
+B — недостижимая защита и мёртвый код (~14): set_transaction_spaces (3, D24-132), auto_categorize suggestFor/categorizeAll (2), sync retry-throw (1), PNG data==null (1), защитные catch чистых функций на String/int (8).
+C — достижимый остаток (~7): update_account_sort_order execute (2), detect_bank read-failure (1), import_transactions catch (1), finalize_import catch (1), set_personal_share тернарник (1).
+
+ДОЛГИ К ЗАКРЫТИЮ В 24.9 — ОЖИДАЮТ РЕШЕНИЯ ВЛАДЕЛЬЦА
+Блок А — явные дефекты (тесты закрепляют текущее поведение, правка меняет его на правильное):
+[ ] TODO(24.2c)-1 DeleteCategoryUseCase игнорирует Failure репозитория -> UI показывает «удалено».
+[ ] TODO(24.2c)-2 AutoCategorizeTransactionUseCase.createRule не обрезает bankName -> правило не срабатывает.
+[ ] TODO(24.9)-1 асимметрия hasStaleRates в CalculateSavingsGoalsSummaryUseCase (нет else для накопленной суммы).
+[ ] TODO(24.9)-2 PreviewImportDataUseCase._columnLabel — обратный порядок букв после 27-й колонки.
+[ ] TODO(24.9)-3 AutoCategorizeUseCase._findByHistory — пустой merchant_name считается подстрокой любого мерчанта.
+[ ] TODO(24.9)-4 DetectGiftCandidateUseCase — «Подарки» во множественном числе не распознаётся.
+[ ] TODO(24.9)-5 ParseReceiptTextUseCase._parseKop не убирает неразрывный пробел -> позиция OCR теряется.
+
+Блок Б — решения владельца (меняют цифры или контракт):
+[ ] TODO(24.1c)-1 Net Worth не включает виртуальные копилки (ТОМ 4 §5.2 требует).
+[ ] TODO(24.1c)-2 Net Worth не исключает isArchived и isSystem счета.
+[ ] TODO(24.1c)-3 CreateAccountUseCase без валидации названия и типа.
+[ ] TODO(24.1c)-4 AccountRepositoryImpl.getOrCreateSystemAccount пишет userId = '' (нарушение FK), метод не используется.
+[ ] BACKLOG D24-132 SetTransactionSpacesUseCase — мёртвая ветка присвоения copy_group_id одиночной операции.
+
+Следующий шаг: получить решение по блокам А и Б, применить одобренное одним скриптом с обновлением тестов, финальный коммит этапа 24.
