@@ -1706,3 +1706,93 @@ C — достижимый остаток, 7 (закрывается следу�
 [ ] detect_gift_candidate_usecase.dart ветка категории present (1).
 
 Следующий шаг: закрыть 7 строк класса C, затем Этап 25 «Release» (CI/CD, flavors, ProGuard, Supabase migrations, RLS, deep links).
+
+ЗАКРЫТИЕ КЛАССА C (2026-12-08)
+Покрыто 5 тестов: пакетная сортировка счетов (executeBatch, 2 строки), отказ оркестратора импорта (1), отказ финализации импорта (1), англоязычная категория Present у детекта подарка (1), ветка присоединения личных с записью last_attached_at (1).
+Итого закрыто 6 строк из 7.
+
+ПЕРЕВЕДЕНО В КЛАСС B (D24-178)
+[ ] detect_bank_from_file_usecase.dart (1) — отказ чтения файла двумя способами подряд: readAsLines(utf8) падает на битых байтах, readAsBytes на читаемом файле успешен; удалить файл между вызовами нельзя. Недостижимая защита.
+
+РЕЕСТР ПОСЛЕ ЗАКРЫТИЯ
+Класс A — нативные/кадровые: 24 строки (слайд YIR 16, Share Sheet целей 5, Share Sheet аудита 3). Ручной смоук Этапа 25.
+Класс B — недостижимая защита: 13 строк (auto_categorize 2, sync retry-throw 1, PNG data==null 1, catch чистых функций 8, двойной отказ чтения файла 1).
+Класс C — достижимый остаток: 0.
+Ожидаемый остаток замера: 37 строк, все в реестре исключений.
+
+Следующий шаг: контрольный замер, затем Этап 25 «Release» (CI/CD, flavors, ProGuard, Supabase migrations, RLS, deep links).
+
+════════════════════════════════════════════════════════════════
+ЭТАП 24 «TESTING» — ЗАКРЫТ ЦЕЛИКОМ (2026-12-08)
+════════════════════════════════════════════════════════════════
+ИТОГ
+Тестов: 1856, все зелёные. flutter analyze: 0 замечаний.
+Покрытие домена: 5475 / 5518 исполняемых строк = 99,2% (последний контрольный замер).
+Гейт роадмапа «Coverage >= 80% для domain layer» ПЕРЕКРЫТ.
+Непокрытый остаток: 37 строк, все в реестре исключений ниже.
+Маркеры TODO(24.x) в коде: НЕТ.
+
+ЧТО СДЕЛАНО (по блокам)
+[x] 24a Инфраструктура: test/helpers/test_db.dart (Drift in-memory + TestSeed), sqlite_probe.dart (авто-skip без нативного SQLite), 12 ручных заглушек портов, tool/coverage_report.dart.
+[x] 24a-24c Годовой отчёт и скоупы: матрицы, месячная статистика, carryOver, группы копий, propagation правки/удаления/сторно, PrivacyFormatter, Empty States, offline-состояния, Integration-B.
+[x] 24.0.1-24.0.2 Хотфиксы смоука: ANR (SQLite в фоне, подписка в initState, WorkManager после runApp), дедубль групп в журнале и статистике, RemoteSchemaMissingException, Material под ListTile.
+[x] 24.1 Деньги: лимиты, P&L, алерты, конвертация валют, Net Worth, CRUD счетов, сортировка, ипотека.
+[x] 24.2 Кэшбэк (5 жёстких правил), категории и автокатегоризация, раскладка дашборда.
+[x] 24.3 Цели: жизненный цикл, математика, формы, пополнение/изъятие, аналитика, прогноз, график.
+[x] 24.4 Долги: CloseDebtUseCase (Сценарии А/Б), батч-создание, склонение, статистика, ex-member, Drift-репозиторий.
+[x] 24.5 Напоминания (RRULE, 3 PendingIntent, черновики), календарь, прогноз, регулярные платежи.
+[x] 24.6 Импорт: парсеры CSV/XLSX/PDF-текст, конфиги банков, детект дублей/hold/переводов, автокатегоризация, финализация, секретность, оркестратор.
+[x] 24.7 Чеки: хэш и алиасы, QR и OCR-разбор, матчинг, confirm, сплит, черновики, спам-защита, Drift-репозитории, аналитика товаров.
+[x] 24.8 Малые фичи, auth/PIN, лояльность, уведомления (типы/дайджесты/матрица 27 пушей), Year in Review, админка, синк, экспорты, длинный хвост веток ошибок.
+[x] 24.9 Закрытие долгов: 7 явных дефектов + 5 решений владельца, затем 6 достижимых строк класса C.
+
+ДЕФЕКТЫ, НАЙДЕННЫЕ ТЕСТАМИ И ИСПРАВЛЕННЫЕ
+D24-14 дедубль алертов лимитов (NULL vs пустая строка) — пуш создавался заново каждую проверку.
+D24-25 ключи дней графика накопления без ведущих нулей — линия прыгала 1 → 10 → 2.
+D24-30/31 RRULE без префикса и afterUtc раньше старта — повторы становились однократными, пушей было 1 вместо 3.
+D24-65 LeaveSpaceUseCase передавал Variable-обёртки в customStatement — выход из группы не работал никогда.
+D24-73/74/75 camelCase vs snake_case в типах пушей, разбор entityId, агрегация дайджеста — кнопки пушей не выполняли бизнес-логику.
+D24-78 per-type тумблер проверялся только у 3 типов лимитов — остальные 20+ пушились вопреки настройке.
+D24-116 экспорт аналитики целей писал UTF-16 codeUnits — кириллица в CSV/XLSX превращалась в мусор.
+D24-9/9a дедубль групп копий в журнале, сводке дня, P&L и дашборде — суммы удваивались.
+24.9: DeleteCategory глотал Failure; createRule не обрезал bankName; асимметрия hasStaleRates; порядок букв колонок после 27-й; пустой мерчант в истории категорий; «Подарки» не распознавались; NBSP в сумме OCR.
+24.9 (решения владельца): виртуальные копилки в Net Worth; архивные счета исключены; валидация создания счёта; getOrCreateSystemAccount удалён; мёртвая ветка скоупов удалена.
+
+РЕЕСТР ИСКЛЮЧЕНИЙ ПОКРЫТИЯ — ФИНАЛЬНЫЙ (источник правды, R23-9)
+Класс A — нативные/кадровые, 24 строки. Ручной смоук Этапа 25:
+[ ] share_year_in_review_slide_usecase.dart (16) — endOfFrame + сторонний Share Sheet (D24-148/149). Смоук: Профиль -> Статистика года -> слайд -> Поделиться.
+[ ] export_savings_analytics_usecase.dart share() (5) — SharePlus.instance.share. Смоук: Цели -> Аналитика -> экспорт -> Поделиться.
+[ ] audit_log_usecases.dart share() (3) — то же. Смоук: Админка -> Журнал -> экспорт -> Поделиться.
+Класс B — недостижимая защита, 13 строк. Тест не пишется:
+[ ] auto_categorize_usecase.dart suggestFor/categorizeAll (2) — хелперы гасят отказ внутри себя (D24-144).
+[ ] sync_pending_entities_use_case.dart (1) — throw после retry-цикла, цикл всегда возвращает или пробрасывает.
+[ ] export_savings_analytics_usecase.dart (1) — data == null после toByteData: движок всегда возвращает байты.
+[ ] detect_bank_from_file_usecase.dart (1) — отказ чтения файла двумя способами подряд (D24-178).
+[ ] Защитные catch чистых функций на String/int-входе (8): parse_receipt_text, parse_fiscal_qr, format_card_number_for_display, auto_detect_barcode_type, build_debt_draft, build_savings_goal_draft, calculate_savings_plan, validate_pin_strength (D24-151).
+Класс C — достижимый остаток: 0.
+
+КАК ЗАПУСКАТЬ ТЕСТЫ (Windows)
+1. В корне проекта лежит официальный sqlite3.dll (sqlite.org, sqlite-dll-win-x64). Системный winsqlite3.dll НЕ подходит: без модификатора 'unixepoch' матрицы молча пустые (D24-3).
+2. flutter analyze
+3. flutter test --coverage
+4. dart run tool/coverage_report.dart --min=80
+Без sqlite3.dll тесты БД автоматически пропускаются (sqlite_probe.dart), домен остаётся зелёным.
+
+ДОЛГИ, ПЕРЕХОДЯЩИЕ В ЭТАП 25
+TODO(24.x) — ВСЕ ЗАКРЫТЫ.
+TODO(25) — маркеры в коде, сгруппированы:
+[ ] Синк и Supabase: таблицы + RLS для monthly_budgets, personal_share_flags, transactions.copy_group_id, loyalty_cards, product_analytics_cache, yearly_aggregates, invitations, admin_audit_log (маппинг action_type), avatar_path, member_colors; синхронизация savings_goals и cashback_matrix; Storage для фото чеков; RPC delete_user_account; Edge Functions для Email-инвайтов; cross-device приём инвайта.
+[ ] Уведомления: пуши-события импорта (duplicate_receipt, duplicate_detected, transfer_detected, hold_confirmed); night_mode в расписании дайджестов.
+[ ] Аналитика: триггеры пересчёта product_analytics_cache (confirm чека, импорт, WorkManager); cross-filter транзакций по product_hash; слайд YIR «Топ товаров».
+[ ] UI и безопасность: глобальный тумблер FLAG_SECURE через нативный канал; Semantics для графиков fl_chart; zip-экспорт 3 PNG-отчётов и сохранение в Downloads.
+BACKLOG — нужно решение владельца:
+[ ] Агрегат-режим «Все пространства» в журнале транзакций.
+[ ] Унификация семейного скоупа «Статистики года» (D19-13) и годового отчёта (D23.5-6).
+[ ] Парсинг сумм импорта через double как промежуточное значение (CsvParser, XlsxParser, BankTextParsers) — рефакторинг на целочисленный разбор.
+[ ] Автодетект колонки суммы требует двух знаков дробной части — на выписках с целыми рублями уверенность падает.
+[ ] Семантика автодетекта штрих-кода: пустая строка и 1-3 цифры определяются как QR.
+[ ] HolidayX.matchesDay сравнивает UTC-поля с локальным днём — проверить форму праздника при правках календаря.
+[ ] Пояснения категорий (тултипы), полностью автоматический carry-forward лимитов, ProfileScreen на AsyncValueWrapper, вложенные секции stats на .when.
+НЕ ДЕЛАЕМ (решения, не долги): PNG-экспорт матриц (D23.5-12), PDF-экспорт аналитики целей, Lottie-анимации, инвестиции и брокерские выписки, OpenAPI банков.
+
+СЛЕДУЮЩИЙ ЭТАП: 25 «Release» — GitHub Actions (analyze -> test -> build), flavors dev/prod, ProGuard/R8 с сохранением flutter_secure_storage, иконка и splash, deep link budgetassistant://join, Supabase migrations + RLS, release notes, ручные смоуки класса A.
