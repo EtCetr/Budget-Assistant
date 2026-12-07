@@ -1,4 +1,4 @@
-﻿// lib/features/categories/domain/usecases/auto_categorize_transaction_usecase.dart
+// lib/features/categories/domain/usecases/auto_categorize_transaction_usecase.dart
 import 'package:budget_assistant/core/errors/failures.dart';
 import 'package:budget_assistant/core/utils/result.dart';
 import 'package:logger/logger.dart';
@@ -15,13 +15,12 @@ class AutoCategorizeTransactionUseCase {
     required CategoryRepository repository,
     required Logger logger,
     required Uuid uuid,
-  }) : _repository = repository,
-       _logger = logger,
-       _uuid = uuid;
+  })  : _repository = repository,
+        _logger = logger,
+        _uuid = uuid;
 
-  /// Auto-categorize transaction based on merchant name and bank
-  /// Returns target category ID if rule matches, null otherwise
-  /// trigger_string is [OPEN] field for SQL LIKE - NOT encrypted E2E
+  /// Auto-categorize transaction based on merchant name and bank.
+  /// trigger_string is [OPEN] field for SQL LIKE - NOT encrypted E2E.
   Future<Result<String?>> execute({
     required String merchantName,
     required String bankName,
@@ -32,15 +31,12 @@ class AutoCategorizeTransactionUseCase {
         return Result.success(null);
       }
 
-      // Get rules for this bank and space
       final rules = await _repository.getRulesByBankAndSpace(bankName, spaceId);
-
       if (rules.isEmpty) {
         _logger.d('No auto-categorization rules found for bank: $bankName');
         return Result.success(null);
       }
 
-      // Find first matching rule
       for (final rule in rules) {
         if (rule.matches(merchantName: merchantName, bankName: bankName)) {
           _logger.i(
@@ -63,7 +59,10 @@ class AutoCategorizeTransactionUseCase {
     }
   }
 
-  /// Create new auto-categorization rule
+  /// Create new auto-categorization rule.
+  ///
+  /// Этап 24.9 (D24-162): bankName обрезается. Пробелы ломали точное
+  /// сравнение в CategoryRule.matches — правило не срабатывало никогда.
   Future<Result<CategoryRule>> createRule({
     required String userId,
     required String bankName,
@@ -72,13 +71,11 @@ class AutoCategorizeTransactionUseCase {
     String? spaceId,
   }) async {
     try {
-      // Validation
       if (triggerString.trim().isEmpty) {
         return Result.failure(
           const Failure.validation('Trigger string cannot be empty'),
         );
       }
-
       if (targetCategoryId.trim().isEmpty) {
         return Result.failure(
           const Failure.validation('Target category ID cannot be empty'),
@@ -86,12 +83,11 @@ class AutoCategorizeTransactionUseCase {
       }
 
       final now = DateTime.now().toUtc();
-
       final rule = CategoryRule(
         id: _uuid.v4(),
         userId: userId,
         spaceId: spaceId,
-        bankName: bankName,
+        bankName: bankName.trim(),
         triggerString: triggerString.trim(),
         targetCategoryId: targetCategoryId,
         createdAt: now,
@@ -103,7 +99,6 @@ class AutoCategorizeTransactionUseCase {
       _logger.i(
         'Category rule created: "${rule.triggerString}" → ${rule.targetCategoryId}',
       );
-
       return Result.success(rule);
     } catch (e, stackTrace) {
       _logger.e('Create rule failed', error: e, stackTrace: stackTrace);

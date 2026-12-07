@@ -11,6 +11,11 @@ import '../entities/parsed_row.dart';
 /// 3. Сумма выше среднего чека × 2 → +0.2
 ///
 /// Confidence: 0.0–1.0. Дефолт чекбокса: >= 0.3 → TRUE.
+///
+/// Этап 24.9 (D24-166): корень «подар», а не «подарок» и не «подарк».
+/// «подарк» не является подстрокой «подарок» (между «р» и «к» стоит «о»),
+/// поэтому единственное число терялось. «подар» покрывает подарок,
+/// подарки и подарочные сертификаты.
 class DetectGiftCandidateUseCase {
   final Logger _logger;
 
@@ -30,10 +35,10 @@ class DetectGiftCandidateUseCase {
       var confidence = 0.0;
       final merchantLower = row.merchantName.toLowerCase();
 
-      // 1. Категория содержит «подарок» / «gift»
+      // 1. Категория содержит корень «подар» / «gift» / «present»
       if (row.bankCategory != null) {
         final catLower = row.bankCategory!.toLowerCase();
-        if (catLower.contains('подарок') ||
+        if (catLower.contains('подар') ||
             catLower.contains('gift') ||
             catLower.contains('present')) {
           confidence += 0.5;
@@ -53,7 +58,6 @@ class DetectGiftCandidateUseCase {
                   t.type.equals('expense'))
               ..limit(500))
             .get();
-
         if (history.isNotEmpty) {
           final totalAmount = history.fold<int>(0, (sum, t) => sum + t.amount);
           final avgAmount = totalAmount ~/ history.length;

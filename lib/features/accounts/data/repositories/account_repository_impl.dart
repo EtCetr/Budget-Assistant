@@ -1,4 +1,4 @@
-﻿// lib/features/accounts/data/repositories/account_repository_impl.dart
+// lib/features/accounts/data/repositories/account_repository_impl.dart
 import '../../domain/entities/account.dart';
 import '../../domain/entities/mortgage.dart';
 import '../../domain/repositories/account_repository.dart';
@@ -9,21 +9,22 @@ import 'package:uuid/uuid.dart';
 import 'package:budget_assistant/core/utils/result.dart';
 import 'package:budget_assistant/core/errors/failures.dart';
 
+/// Этап 24.9 (D24-171): getOrCreateSystemAccount удалён (писал userId = '').
+/// Параметр uuid сохранён в конструкторе — провайдеры и тесты его передают.
 class AccountRepositoryImpl implements AccountRepository {
   final AccountDao _accountDao;
   final MortgageDao _mortgageDao;
   final Logger _logger;
-  final Uuid _uuid;
 
+  // ignore: avoid_unused_constructor_parameters
   AccountRepositoryImpl({
     required AccountDao accountDao,
     required MortgageDao mortgageDao,
     required Logger logger,
     required Uuid uuid,
-  }) : _accountDao = accountDao,
-       _mortgageDao = mortgageDao,
-       _logger = logger,
-       _uuid = uuid;
+  })  : _accountDao = accountDao,
+        _mortgageDao = mortgageDao,
+        _logger = logger;
 
   @override
   Future<List<Account>> getAccountsByUserId(String userId) async {
@@ -85,40 +86,6 @@ class AccountRepositoryImpl implements AccountRepository {
   }
 
   @override
-  Future<Account> getOrCreateSystemAccount(String accountType) async {
-    try {
-      var account = await getSystemAccountByType(accountType);
-
-      if (account == null) {
-        account = Account(
-          id: _uuid.v4(),
-          userId: '', // Will be set by UseCase
-          bankName: 'System',
-          customName: 'Virtual Envelope',
-          accountType: accountType,
-          currency: 'RUB',
-          currentBalance: 0,
-          isSystem: true,
-          createdAt: DateTime.now().toUtc(),
-          updatedAt: DateTime.now().toUtc(),
-          syncStatus: 'pending',
-        );
-
-        await insertAccount(account);
-      }
-
-      return account;
-    } catch (e, stackTrace) {
-      _logger.e(
-        'AccountRepository.getOrCreateSystemAccount',
-        error: e,
-        stackTrace: stackTrace,
-      );
-      rethrow;
-    }
-  }
-
-  @override
   Future<Mortgage?> getMortgageByAccountId(String accountId) async {
     try {
       final model = await _mortgageDao.getMortgageByAccountId(accountId);
@@ -162,7 +129,7 @@ class AccountRepositoryImpl implements AccountRepository {
     }
   }
 
-    @override
+  @override
   Future<void> deleteAccount(String accountId) async {
     try {
       await _accountDao.deleteAccount(accountId);
@@ -176,7 +143,7 @@ class AccountRepositoryImpl implements AccountRepository {
     }
   }
 
-    @override
+  @override
   Future<Result<void>> updateAccount({
     required String accountId,
     required String bankName,

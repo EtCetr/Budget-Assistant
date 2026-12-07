@@ -6,6 +6,9 @@ import '../entities/savings_goal.dart';
 ///
 /// Мультивалютная агрегация через ConvertCurrencyUseCase (цепочка курсов
 /// Этапа 10), а не SQL-JOIN: единый фолбэк «последний известный курс».
+///
+/// Этап 24.9 (D24-163): hasStaleRates ставится и при отказе конвертации
+/// НАКОПЛЕННОЙ суммы — раньше ветка else отсутствовала.
 class CalculateSavingsGoalsSummaryUseCase {
   CalculateSavingsGoalsSummaryUseCase({
     required ConvertCurrencyUseCase convertCurrency,
@@ -53,6 +56,7 @@ class CalculateSavingsGoalsSummaryUseCase {
             toCurrency: baseCurrency,
             dateUtc: now,
           );
+
           if (targetConverted != null) {
             totalTarget += targetConverted;
           } else {
@@ -60,14 +64,16 @@ class CalculateSavingsGoalsSummaryUseCase {
           }
           if (currentConverted != null) {
             totalCurrent += currentConverted;
+          } else {
+            hasStaleRates = true;
           }
         }
       }
 
       final averageProgress = (goals
-                  .map((g) => g.progressPercent)
-                  .reduce((a, b) => a + b) /
-              goals.length)
+              .map((g) => g.progressPercent)
+              .reduce((a, b) => a + b) /
+          goals.length)
           .round();
 
       return SavingsGoalsSummary(

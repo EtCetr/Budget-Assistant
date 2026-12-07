@@ -7,10 +7,10 @@ import 'package:budget_assistant/features/accounts/domain/repositories/account_r
 
 /// Этап 24: заглушка репозитория счетов для доменных тестов.
 /// Деньги — целые копейки, даты — UTC.
+/// Этап 24.9 (D24-171): getOrCreateSystemAccount удалён вместе с портом.
 class FakeAccountRepository implements AccountRepository {
   final Map<String, Account> accounts = <String, Account>{};
   final Map<String, Mortgage> mortgages = <String, Mortgage>{};
-
   final List<String> calls = <String>[];
   final List<({String id, int? order})> sortUpdates =
       <({String id, int? order})>[];
@@ -67,27 +67,6 @@ class FakeAccountRepository implements AccountRepository {
       if (a.accountType == accountType && a.isSystem) return a;
     }
     return null;
-  }
-
-  @override
-  Future<Account> getOrCreateSystemAccount(String accountType) async {
-    _enter('getOrCreateSystemAccount');
-    final existing = await getSystemAccountByType(accountType);
-    if (existing != null) return existing;
-    final created = Account(
-      id: 'system-$accountType',
-      userId: 'u1',
-      bankName: 'System',
-      customName: 'Virtual Envelope',
-      accountType: accountType,
-      currency: 'RUB',
-      currentBalance: 0,
-      isSystem: true,
-      createdAt: DateTime.utc(2026),
-      updatedAt: DateTime.utc(2026),
-    );
-    accounts[created.id] = created;
-    return created;
   }
 
   @override

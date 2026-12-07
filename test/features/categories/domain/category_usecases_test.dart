@@ -12,6 +12,8 @@ import 'package:budget_assistant/features/categories/domain/usecases/update_cate
 import '../../../helpers/fake_category_repository.dart';
 
 /// Этап 24: категории и автокатегоризация по правилам банка.
+/// Этап 24.9: Failure удаления пробрасывается (D24-161),
+/// bankName правила обрезается (D24-162).
 void main() {
   late FakeCategoryRepository repo;
   late Logger logger;
@@ -58,7 +60,6 @@ void main() {
 
     test('пустое название отклоняется без записи', () async {
       final result = await run(name: '');
-
       expect(result.isFailure, isTrue);
       expect(result.error, isA<ValidationFailure>());
       expect(repo.categories, isEmpty);
@@ -81,7 +82,6 @@ void main() {
 
     test('новая категория: pending, UTC, непустой id, имя обрезано', () async {
       final category = (await run(name: '  Продукты  ')).value;
-
       expect(category.id, isNotEmpty);
       expect(category.name, 'Продукты');
       expect(category.syncStatus, 'pending');
@@ -97,7 +97,6 @@ void main() {
         spaceId: 's1',
       ))
           .value;
-
       expect(category.isPinnedForCashback, isTrue);
       expect(category.parentId, 'root');
       expect(category.spaceId, 's1');
@@ -107,9 +106,7 @@ void main() {
 
     test('ошибка репозитория превращается в DatabaseFailure', () async {
       repo.error = Exception('db down');
-
       final result = await run();
-
       expect(result.error, isA<DatabaseFailure>());
       expect(repo.categories, isEmpty);
     });
@@ -132,7 +129,6 @@ void main() {
 
     test('пустое название отклоняется без записи', () async {
       final result = await run(name: '');
-
       expect(result.error, isA<ValidationFailure>());
       expect(repo.calls, isEmpty);
     });
@@ -144,14 +140,12 @@ void main() {
 
     test('категория не может быть родителем самой себе', () async {
       final result = await run(parentId: 'c1');
-
       expect(result.error, isA<ValidationFailure>());
       expect(repo.calls, isEmpty);
     });
 
     test('имя обрезается, поля пробрасываются', () async {
       final result = await run(name: '  Еда  ', parentId: 'root');
-
       expect(result.isSuccess, isTrue);
       expect(repo.lastUpdate?.name, 'Еда');
       expect(repo.lastUpdate?.parentId, 'root');
@@ -161,13 +155,11 @@ void main() {
 
     test('исключение репозитория превращается в DatabaseFailure', () async {
       repo.error = Exception('db down');
-
       expect((await run()).error, isA<DatabaseFailure>());
     });
 
     test('готовая ошибка репозитория пробрасывается как есть', () async {
       repo.updateFailure = const Failure.notFound('Категория не найдена');
-
       expect((await run()).error, isA<NotFoundFailure>());
     });
   });
@@ -175,9 +167,7 @@ void main() {
   group('DeleteCategoryUseCase', () {
     test('удаление делегируется репозиторию', () async {
       repo.categories['c1'] = makeCategory(id: 'c1');
-
       final result = await delete.execute('c1');
-
       expect(result.isSuccess, isTrue);
       expect(repo.calls, contains('deleteCategory'));
       expect(repo.categories, isEmpty);
@@ -185,17 +175,16 @@ void main() {
 
     test('исключение репозитория превращается в DatabaseFailure', () async {
       repo.error = Exception('db down');
-
       expect((await delete.execute('c1')).error, isA<DatabaseFailure>());
     });
 
-    test('текущее поведение: Failure репозитория игнорируется (TODO(24.2c))',
+    test('Failure репозитория пробрасывается, а не глотается (D24-161)',
         () async {
+      repo.categories['c1'] = makeCategory(id: 'c1');
       repo.deleteFailure = const Failure.database('нельзя удалить');
-
       final result = await delete.execute('c1');
-
-      expect(result.isSuccess, isTrue);
+      expect(result.isFailure, isTrue);
+      expect(result.error, isA<DatabaseFailure>());
     });
   });
 
@@ -213,7 +202,6 @@ void main() {
 
     test('пустой мерчант: правила не запрашиваются', () async {
       final result = await run(merchantName: '   ');
-
       expect(result.isSuccess, isTrue);
       expect(result.value, isNull);
       expect(repo.calls, isEmpty);
@@ -225,21 +213,17 @@ void main() {
 
     test('совпадение по подстроке без учёта регистра', () async {
       repo.rules.add(makeRule(id: 'r1', triggerString: 'перекрёсток'));
-
       final result = await run(merchantName: 'PEREKRESTOK Перекрёсток №12');
-
       expect(result.value, 'c1');
     });
 
     test('банк не совпал — правило не применяется', () async {
       repo.rules.add(makeRule(id: 'r1', bankName: 'Сбер'));
-
       expect((await run(bankName: 'Т-Банк')).value, isNull);
     });
 
     test('банк ANY подходит любому банку', () async {
       repo.rules.add(makeRule(id: 'r1', bankName: 'ANY'));
-
       expect((await run(bankName: 'Любой банк')).value, 'c1');
     });
 
@@ -248,20 +232,17 @@ void main() {
       repo.rules.add(
         makeRule(id: 'r2', triggerString: 'пере', targetCategoryId: 'c2'),
       );
-
       expect((await run()).value, 'c1');
     });
 
     test('банк и скоуп передаются в репозиторий', () async {
       await run(bankName: 'Сбер', spaceId: 's1');
-
       expect(repo.lastBankName, 'Сбер');
       expect(repo.lastSpaceId, 's1');
     });
 
     test('ошибка репозитория превращается в DatabaseFailure', () async {
       repo.error = Exception('db down');
-
       expect((await run()).error, isA<DatabaseFailure>());
     });
   });
@@ -281,7 +262,6 @@ void main() {
 
     test('пустая строка-триггер отклоняется', () async {
       final result = await run(triggerString: '  ');
-
       expect(result.error, isA<ValidationFailure>());
       expect(repo.rules, isEmpty);
     });
@@ -292,7 +272,6 @@ void main() {
 
     test('правило создаётся с pending и UTC, триггер обрезается', () async {
       final rule = (await run(triggerString: '  Перекрёсток  ')).value;
-
       expect(rule.id, isNotEmpty);
       expect(rule.triggerString, 'Перекрёсток');
       expect(rule.targetCategoryId, 'c1');
@@ -303,17 +282,17 @@ void main() {
       expect(repo.rules.length, 1);
     });
 
-    test('текущее поведение: bankName без обрезки (TODO(24.2c))', () async {
+    test('bankName обрезается — правило срабатывает (D24-162)', () async {
       final rule = (await run()).value;
-
-      // UseCase обрезает только triggerString. Пробелы в bankName ломают
-      // точное сравнение в CategoryRule.matches — правило не сработает.
-      expect(rule.bankName, '  Т-Банк  ');
+      expect(rule.bankName, 'Т-Банк');
+      expect(
+        rule.matches(merchantName: 'Перекрёсток №1', bankName: 'Т-Банк'),
+        isTrue,
+      );
     });
 
     test('ошибка репозитория превращается в DatabaseFailure', () async {
       repo.error = Exception('db down');
-
       expect((await run()).error, isA<DatabaseFailure>());
     });
   });
@@ -321,7 +300,6 @@ void main() {
   group('CategoryRule.matches', () {
     test('регистр не важен', () {
       final rule = makeRule(id: 'r1', triggerString: 'ПЕРЕКРЁСТОК');
-
       expect(
         rule.matches(merchantName: 'перекрёсток №1', bankName: 'Т-Банк'),
         isTrue,
@@ -330,7 +308,6 @@ void main() {
 
     test('чужой банк не подходит', () {
       final rule = makeRule(id: 'r1', bankName: 'Сбер');
-
       expect(
         rule.matches(merchantName: 'Перекрёсток', bankName: 'Т-Банк'),
         isFalse,
@@ -339,7 +316,6 @@ void main() {
 
     test('подстрока не найдена', () {
       final rule = makeRule(id: 'r1');
-
       expect(
         rule.matches(merchantName: 'АЗС Лукойл', bankName: 'Т-Банк'),
         isFalse,

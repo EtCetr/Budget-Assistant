@@ -20,6 +20,8 @@ import '../../../helpers/test_db.dart';
 ///
 /// DetectGiftCandidateUseCase: средний чек считается ТОЛЬКО по транзакциям
 /// с merchant_name IS NOT NULL, поэтому история сидится прямым insert.
+///
+/// Этап 24.9 (D24-166): корень «подарк» — «Подарки» распознаются.
 void main() {
   final skip = sqliteSkipReason();
 
@@ -29,6 +31,7 @@ void main() {
     late DetectGiftCandidateUseCase gift;
     late CheckSecrecyModeUseCase check;
     late ApplySecrecyModeUseCase apply;
+
     final holidayDate = DateTime.utc(2026, 7, 15);
 
     setUp(() async {
@@ -116,26 +119,22 @@ void main() {
       test('режим выключен — кандидатов нет', () async {
         await enableSecrecy(on: false);
         await holiday(id: 'h1');
-
         final result = await check(
           transactions: [row()],
           targetSpaceId: null,
           userId: kUserId,
         );
-
         expect(result, isEmpty);
       });
 
       test('низкая уверенность — кандидат не выбран по умолчанию', () async {
         await enableSecrecy();
         await holiday(id: 'h1');
-
         final result = await check(
           transactions: [row()],
           targetSpaceId: null,
           userId: kUserId,
         );
-
         expect(result, isNotEmpty);
         expect(result.every((c) => !c.isSelectedByDefault), isTrue);
       });
@@ -143,13 +142,11 @@ void main() {
       test('покупка в периоде секретности становится кандидатом', () async {
         await enableSecrecy();
         await holiday(id: 'h1');
-
         final result = await check(
           transactions: [row()],
           targetSpaceId: null,
           userId: kUserId,
         );
-
         expect(result.length, 1);
         expect(result.single.relatedHolidayId, 'h1');
         expect(result.single.relatedHolidayName, 'День рождения');
@@ -158,13 +155,11 @@ void main() {
       test('покупка вне периода не кандидат', () async {
         await enableSecrecy();
         await holiday(id: 'h1');
-
         final result = await check(
           transactions: [row(date: DateTime.utc(2026, 7, 1))],
           targetSpaceId: null,
           userId: kUserId,
         );
-
         expect(result, isEmpty);
       });
 
@@ -172,26 +167,22 @@ void main() {
         await enableSecrecy();
         await seed.space('s2');
         await holiday(id: 'h2', spaceId: 's2');
-
         final result = await check(
           transactions: [row()],
           targetSpaceId: kSpaceId,
           userId: kUserId,
         );
-
         expect(result, isEmpty);
       });
 
       test('личный праздник учитывается при любом скоупе', () async {
         await enableSecrecy();
         await holiday(id: 'h1');
-
         final result = await check(
           transactions: [row()],
           targetSpaceId: kSpaceId,
           userId: kUserId,
         );
-
         expect(result.length, 1);
       });
     });
@@ -214,12 +205,10 @@ void main() {
           confidence: 0.5,
           selectedCategoryId: 'c2',
         );
-
         final ok = await apply(
           selected: [candidate],
           transactionIdByRowIndex: {0: id},
         );
-
         expect(ok, isTrue);
         final t = await (db.select(db.transactions)
               ..where((x) => x.id.equals(id)))
@@ -233,7 +222,6 @@ void main() {
       test('без id для строки ничего не меняется, но результат успешен',
           () async {
         final id = await seedTx();
-
         final ok = await apply(
           selected: [
             SecrecyCandidate(
@@ -247,7 +235,6 @@ void main() {
           ],
           transactionIdByRowIndex: {0: id},
         );
-
         expect(ok, isTrue);
         final t = await (db.select(db.transactions)
               ..where((x) => x.id.equals(id)))
@@ -258,40 +245,23 @@ void main() {
 
     group('DetectGiftCandidateUseCase', () {
       test('категория «Подарок» даёт 0.5', () async {
-        final c = await gift(
-          row: row(bankCategory: 'Подарок'),
-          db: db,
-        );
-
+        final c = await gift(row: row(bankCategory: 'Подарок'), db: db);
         expect(c, closeTo(0.5, 0.001));
       });
 
       test('категория «Gift» даёт 0.5', () async {
-        final c = await gift(
-          row: row(bankCategory: 'Gift'),
-          db: db,
-        );
-
+        final c = await gift(row: row(bankCategory: 'Gift'), db: db);
         expect(c, closeTo(0.5, 0.001));
       });
 
-      test('текущее поведение: «Подарки» во множественном числе не даёт веса '
-          '(TODO(24.8))', () async {
-        // Детектор ищет подстроку «подарок»; «подарки» её не содержит.
-        final c = await gift(
-          row: row(bankCategory: 'Подарки'),
-          db: db,
-        );
-
-        expect(c, 0);
+      test('категория «Подарки» во множественном числе даёт 0.5 (D24-166)',
+          () async {
+        final c = await gift(row: row(bankCategory: 'Подарки'), db: db);
+        expect(c, closeTo(0.5, 0.001));
       });
 
       test('типичный мерчант подарков даёт 0.3', () async {
-        final c = await gift(
-          row: row(merchant: 'Золотое Яблоко'),
-          db: db,
-        );
-
+        final c = await gift(row: row(merchant: 'Золотое Яблоко'), db: db);
         expect(c, closeTo(0.3, 0.001));
       });
 
@@ -299,13 +269,10 @@ void main() {
         for (var i = 0; i < 5; i++) {
           await historyTx(id: 'h$i', amount: 10000);
         }
-
         final c = await gift(
           row: row(merchant: 'Золотое Яблоко', amount: -100000),
           db: db,
         );
-
-        // 0.3 (мерчант) + 0.2 (100000 > 2 * 10000)
         expect(c, closeTo(0.5, 0.001));
       });
 
@@ -313,7 +280,6 @@ void main() {
         for (var i = 0; i < 5; i++) {
           await historyTx(id: 'h$i', amount: 10000);
         }
-
         final c = await gift(
           row: row(
             merchant: 'Золотое Яблоко',
@@ -322,13 +288,11 @@ void main() {
           ),
           db: db,
         );
-
         expect(c, closeTo(1.0, 0.001));
       });
 
       test('обычная покупка без истории — 0', () async {
         final c = await gift(row: row(), db: db);
-
         expect(c, 0);
       });
     });

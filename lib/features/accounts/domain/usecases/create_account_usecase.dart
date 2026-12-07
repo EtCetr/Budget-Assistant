@@ -2,10 +2,14 @@
 import 'package:budget_assistant/core/errors/failures.dart';
 import 'package:budget_assistant/core/utils/result.dart';
 import '../entities/account.dart';
+import '../entities/account_types.dart';
 import '../repositories/account_repository.dart';
 import 'package:logger/logger.dart';
 import 'package:uuid/uuid.dart';
 
+/// Этап 24.9 (D24-170): валидация названия и типа — как в
+/// UpdateAccountUseCase. Раньше создавался счёт с пустым именем
+/// и произвольным типом.
 class CreateAccountUseCase {
   final AccountRepository _repository;
   final Logger _logger;
@@ -34,14 +38,25 @@ class CreateAccountUseCase {
     int? minPaymentAmount,
   }) async {
     try {
+      if (customName.trim().isEmpty) {
+        return Result.failure(
+          const Failure.validation('Account name cannot be empty'),
+        );
+      }
+      if (!AccountTypes.isValid(accountType)) {
+        return Result.failure(
+          Failure.validation('Unknown account type: $accountType'),
+        );
+      }
+
       await _repository.ensureLocalUser(userId);
       final now = DateTime.now().toUtc();
       final account = Account(
         id: _uuid.v4(),
         userId: userId,
         spaceId: spaceId,
-        bankName: bankName,
-        customName: customName,
+        bankName: bankName.trim(),
+        customName: customName.trim(),
         cardNumberMask: cardNumberMask,
         accountType: accountType,
         currency: currency,

@@ -12,6 +12,8 @@ import '../../../helpers/test_db.dart';
 /// Этап 24: автокатегоризация импорта (ТЗ 6.3.26.11).
 /// Уровни: правило пользователя 1.0 -> история (частота) -> маппинг банка 0.6.
 /// Порог применения в categorizeAll: confidence >= 0.7.
+///
+/// Этап 24.9 (D24-165): пустой merchant_name в истории не участвует.
 void main() {
   final skip = sqliteSkipReason();
 
@@ -19,6 +21,7 @@ void main() {
     late AppDatabase db;
     late TestSeed seed;
     late AutoCategorizeUseCase useCase;
+
     final now = DateTime.utc(2026, 7, 15, 12);
 
     setUp(() async {
@@ -82,12 +85,10 @@ void main() {
 
     test('правило пользователя даёт уверенность 1.0', () async {
       await rule(id: 'r1', trigger: 'пятёрочка');
-
       final s = await useCase.suggestFor(
         merchantName: 'Пятёрочка №12',
         userId: kUserId,
       );
-
       expect(s, isNotNull);
       expect(s!.categoryId, 'c1');
       expect(s.confidence, 1.0);
@@ -97,13 +98,25 @@ void main() {
     test('история транзакций: одна категория во всех совпадениях', () async {
       await historyTx(id: 'h1', merchant: 'Пятёрочка', categoryId: 'c1');
       await historyTx(id: 'h2', merchant: 'Пятёрочка', categoryId: 'c1');
+      final s = await useCase.suggestFor(
+        merchantName: 'Пятёрочка',
+        userId: kUserId,
+      );
+      expect(s!.source, CategorySuggestionSource.history);
+      expect(s.confidence, 1.0);
+    });
+
+    test('пустой мерчант в истории не искажает частоту (D24-165)', () async {
+      await historyTx(id: 'e1', merchant: '', categoryId: 'c2');
+      await historyTx(id: 'e2', merchant: '   ', categoryId: 'c2');
+      await historyTx(id: 'h1', merchant: 'Пятёрочка', categoryId: 'c1');
 
       final s = await useCase.suggestFor(
         merchantName: 'Пятёрочка',
         userId: kUserId,
       );
 
-      expect(s!.source, CategorySuggestionSource.history);
+      expect(s!.categoryId, 'c1');
       expect(s.confidence, 1.0);
     });
 
@@ -111,24 +124,20 @@ void main() {
       await historyTx(id: 'h1', merchant: 'Пятёрочка', categoryId: 'c1');
       await historyTx(id: 'h2', merchant: 'Пятёрочка', categoryId: 'c2');
       await historyTx(id: 'h3', merchant: 'Пятёрочка', categoryId: 'i1');
-
       final s = await useCase.suggestFor(
         merchantName: 'Пятёрочка',
         userId: kUserId,
       );
-
       expect(s, isNull);
     });
 
     test('маппинг категории банка даёт уверенность 0.6', () async {
       await rule(id: 'r1', trigger: 'Супермаркеты', bankName: 'ANY');
-
       final s = await useCase.suggestFor(
         merchantName: 'Ромашка',
         bankCategory: 'Супермаркеты',
         userId: kUserId,
       );
-
       expect(s!.source, CategorySuggestionSource.bankMapping);
       expect(s.confidence, 0.6);
     });
@@ -138,14 +147,12 @@ void main() {
         merchantName: 'Неизвестный магазин',
         userId: kUserId,
       );
-
       expect(s, isNull);
     });
 
     test('categorizeAll применяет правило и игнорирует маппинг 0.6', () async {
       await rule(id: 'r1', trigger: 'пятёрочка');
       await rule(id: 'r2', trigger: 'Супермаркеты', bankName: 'ANY');
-
       final result = await useCase.categorizeAll(
         rows: [
           row(merchant: 'Пятёрочка'),
@@ -159,7 +166,6 @@ void main() {
         ],
         userId: kUserId,
       );
-
       expect(result[0].assignedCategoryId, 'c1');
       expect(result[1].assignedCategoryId, isNull);
     });
@@ -170,7 +176,6 @@ void main() {
         rows: [row(merchant: 'Неизвестный магазин')],
         userId: kUserId,
       );
-
       expect(result.single.assignedCategoryId, isNull);
       expect(result.single.merchantName, 'Неизвестный магазин');
     });

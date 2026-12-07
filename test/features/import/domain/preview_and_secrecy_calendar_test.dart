@@ -6,6 +6,7 @@ import 'package:budget_assistant/features/import/domain/usecases/build_secrecy_c
 import 'package:budget_assistant/features/import/domain/usecases/preview_import_data_usecase.dart';
 
 /// Этап 24: предпросмотр файла (буквенные колонки) и календарь секретности.
+/// Этап 24.9 (D24-164): порядок букв после 27-й колонки исправлен.
 SecrecyCandidate _candidate({
   required String id,
   required DateTime holiday,
@@ -35,7 +36,6 @@ void main() {
 
     test('пустой файл — пустая матрица', () {
       final r = useCase(const []);
-
       expect(r.columnLabels, isEmpty);
       expect(r.rows, isEmpty);
     });
@@ -44,7 +44,6 @@ void main() {
       final r = useCase([
         ['a', 'b', 'c'],
       ]);
-
       expect(r.columnLabels, ['A', 'B', 'C']);
     });
 
@@ -55,7 +54,6 @@ void main() {
         ],
         limit: 10,
       );
-
       expect(r.rows.length, 10);
     });
 
@@ -63,10 +61,18 @@ void main() {
       final r = useCase([
         [for (var i = 0; i < 27; i++) 'x'],
       ]);
-
       expect(r.columnLabels.length, 27);
       expect(r.columnLabels[25], 'Z');
       expect(r.columnLabels[26], 'AA');
+    });
+
+    test('28-я колонка AB, 53-я BA (D24-164)', () {
+      final r = useCase([
+        [for (var i = 0; i < 53; i++) 'x'],
+      ]);
+      expect(r.columnLabels[27], 'AB');
+      expect(r.columnLabels[51], 'AZ');
+      expect(r.columnLabels[52], 'BA');
     });
 
     test('ширина матрицы по самой длинной строке', () {
@@ -74,7 +80,6 @@ void main() {
         ['a'],
         ['a', 'b', 'c', 'd'],
       ]);
-
       expect(r.columnLabels.length, 4);
     });
   });
@@ -93,7 +98,6 @@ void main() {
         candidates: const [],
         secrecyDaysBefore: 3,
       );
-
       expect(days.length, 31);
       expect(days.every((d) => d.type == SecrecyDayType.none), isTrue);
       expect(days.every((d) => !d.hasCandidates), isTrue);
@@ -106,7 +110,6 @@ void main() {
         candidates: [_candidate(id: 'c1', holiday: DateTime(2026, 7, 15))],
         secrecyDaysBefore: 3,
       );
-
       final holiday = days.firstWhere((d) => d.date.day == 15);
       expect(holiday.type, SecrecyDayType.holiday);
       expect(holiday.holidayName, 'День рождения');
@@ -119,10 +122,8 @@ void main() {
         candidates: [_candidate(id: 'c1', holiday: DateTime(2026, 7, 15))],
         secrecyDaysBefore: 3,
       );
-
       SecrecyDayType typeOf(int day) =>
           days.firstWhere((d) => d.date.day == day).type;
-
       expect(typeOf(12), SecrecyDayType.none);
       expect(typeOf(13), SecrecyDayType.secrecyPeriod);
       expect(typeOf(14), SecrecyDayType.secrecyPeriod);
@@ -143,7 +144,6 @@ void main() {
         ],
         secrecyDaysBefore: 3,
       );
-
       expect(days.firstWhere((d) => d.date.day == 14).hasCandidates, isTrue);
       expect(days.firstWhere((d) => d.date.day == 13).hasCandidates, isFalse);
     });
@@ -155,7 +155,6 @@ void main() {
         candidates: const [],
         secrecyDaysBefore: 3,
       );
-
       expect(days.length, 28);
     });
   });

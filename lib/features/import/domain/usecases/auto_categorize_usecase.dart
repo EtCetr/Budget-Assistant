@@ -12,6 +12,9 @@ import '../entities/category_suggestion.dart';
 /// 3. Маппинг bank_category → confidence = 0.6
 ///
 /// Порог применения: confidence >= 0.7
+///
+/// Этап 24.9 (D24-165): пустой merchant_name в истории больше не считается
+/// подстрокой любого мерчанта (contains('') == true) — частота не искажается.
 class AutoCategorizeUseCase {
   final AppDatabase _db;
   final Logger _logger;
@@ -32,20 +35,16 @@ class AutoCategorizeUseCase {
     try {
       final merchantLower = merchantName.toLowerCase().trim();
 
-      // Уровень 1: category_rules (trigger_string — OPEN, LIKE поиск)
       final rule = await _findByRule(merchantLower, userId, spaceId);
       if (rule != null) return rule;
 
-      // Уровень 2: история транзакций пользователя
       final history = await _findByHistory(merchantLower, userId);
       if (history != null) return history;
 
-      // Уровень 3: маппинг bank_category
       if (bankCategory != null && bankCategory.isNotEmpty) {
         final bankMapping = await _findByBankCategory(bankCategory, userId, spaceId);
         if (bankMapping != null) return bankMapping;
       }
-
       return null;
     } catch (e, st) {
       _logger.e('AutoCategorizeUseCase.suggestFor failed',
@@ -90,11 +89,9 @@ class AutoCategorizeUseCase {
     String? spaceId,
   ) async {
     try {
-      // trigger_string — OPEN (не E2E), можно искать LIKE
       final rules = await (_db.select(_db.categoryRules)
             ..where((r) => r.userId.equals(userId)))
           .get();
-
       for (final rule in rules) {
         final trigger = rule.triggerString.toLowerCase();
         if (merchantLower.contains(trigger) || trigger.contains(merchantLower)) {
@@ -125,13 +122,12 @@ class AutoCategorizeUseCase {
           .get();
 
       final matching = history.where((t) {
-        final m = t.merchantName?.toLowerCase() ?? '';
+        final m = t.merchantName?.toLowerCase().trim() ?? '';
+        if (m.isEmpty) return false;
         return m.contains(merchantLower) || merchantLower.contains(m);
       }).toList();
-
       if (matching.isEmpty) return null;
 
-      // Группируем по category_id, считаем частоту
       final counts = <String, int>{};
       for (final txn in matching) {
         final catId = txn.customCategoryId;
@@ -139,12 +135,10 @@ class AutoCategorizeUseCase {
           counts[catId] = (counts[catId] ?? 0) + 1;
         }
       }
-
       if (counts.isEmpty) return null;
 
       final topEntry = counts.entries.reduce((a, b) => a.value > b.value ? a : b);
       final confidence = topEntry.value / matching.length;
-
       if (confidence >= 0.5) {
         return CategorySuggestion(
           categoryId: topEntry.key,
@@ -164,14 +158,12 @@ class AutoCategorizeUseCase {
     String? spaceId,
   ) async {
     try {
-      // Ищем правило с bank_name = 'ANY' или совпадающим
       final rules = await (_db.select(_db.categoryRules)
             ..where((r) =>
                 r.userId.equals(userId) &
                 (r.bankName.equals('ANY') |
                     r.bankName.equals(bankCategory))))
           .get();
-
       for (final rule in rules) {
         if (rule.triggerString.toLowerCase() == bankCategory.toLowerCase()) {
           return CategorySuggestion(

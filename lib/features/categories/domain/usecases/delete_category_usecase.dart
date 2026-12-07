@@ -1,4 +1,4 @@
-﻿// lib/features/categories/domain/usecases/delete_category_usecase.dart
+// lib/features/categories/domain/usecases/delete_category_usecase.dart
 import 'package:logger/logger.dart';
 import 'package:budget_assistant/core/errors/failures.dart';
 import 'package:budget_assistant/core/utils/result.dart';
@@ -14,10 +14,17 @@ class DeleteCategoryUseCase {
   })  : _repository = repository,
         _logger = logger;
 
-  /// Удаляет категорию; дочерние категории «подшиваются» к её родителю (сплайс).
+  /// Удаляет категорию; дочерние «подшиваются» к её родителю (сплайс).
+  ///
+  /// Этап 24.9 (D24-161): Failure репозитория БОЛЬШЕ не глотается —
+  /// иначе UI показывал «удалено» при отказе БД.
   Future<Result<void>> execute(String categoryId) async {
     try {
-      await _repository.deleteCategory(categoryId);
+      final result = await _repository.deleteCategory(categoryId);
+      if (result.isFailure) {
+        _logger.w('DeleteCategory rejected by repository: $categoryId');
+        return result;
+      }
       _logger.i('Category deleted: $categoryId');
       return Result.success(null);
     } catch (e, stackTrace) {
