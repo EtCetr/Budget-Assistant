@@ -1680,3 +1680,29 @@ C — достижимый остаток (~7): update_account_sort_order execut
 ИЗЪЯТО: set_transaction_spaces (3 строки) — мёртвая ветка УДАЛЕНА (D24-172), строк больше нет.
 
 Следующий шаг: финальный замер покрытия, затем закрывающий коммит Этапа 24 и переход к Этапу 25 (Release: CI/CD, flavors, ProGuard, Supabase migrations, RLS).
+
+ФИНАЛЬНЫЙ ЗАМЕР ЭТАПА 24 (2026-12-08)
+Тестов: 1851, все зелёные. flutter analyze без замечаний.
+Домен: 5475 / 5518 исполняемых строк = 99,2%. Остаток 43 строки.
+Маркеры TODO(24.x) в коде: НЕТ.
+Ссылки на решения: D24-161..172 — правки долгов, D24-173 — урок guard-а, D24-174/175 — meta о кампании, D24-176 — замер.
+
+ОСТАТОК 43 СТРОКИ ПО КЛАССАМ
+A — нативные/кадровые, 24 (ручной смоук Этапа 25):
+[ ] share_year_in_review_slide_usecase.dart (16) — endOfFrame + Share Sheet.
+[ ] export_savings_analytics_usecase.dart share() (5).
+[ ] audit_log_usecases.dart share() (3).
+B — недостижимая защита, 12 (тест не пишется):
+[ ] auto_categorize_usecase.dart suggestFor/categorizeAll (2) — хелперы гасят отказ внутри себя.
+[ ] export_savings_analytics_usecase.dart data == null после toByteData (1).
+[ ] sync_pending_entities_use_case.dart throw после retry-цикла (1).
+[ ] Защитные catch чистых функций на String/int (8): parse_receipt_text, parse_fiscal_qr, format_card_number_for_display, auto_detect_barcode_type, build_debt_draft, build_savings_goal_draft, calculate_savings_plan, validate_pin_strength.
+C — достижимый остаток, 7 (закрывается следующим батчем):
+[ ] update_account_sort_order_usecase.dart execute catch (2).
+[ ] detect_bank_from_file_usecase.dart отказ чтения файла (1).
+[ ] import_transactions_usecase.dart catch (1).
+[ ] finalize_import_usecase.dart catch (1).
+[ ] set_personal_share_usecase.dart тернарник lastAttachedAt (1).
+[ ] detect_gift_candidate_usecase.dart ветка категории present (1).
+
+Следующий шаг: закрыть 7 строк класса C, затем Этап 25 «Release» (CI/CD, flavors, ProGuard, Supabase migrations, RLS, deep links).
